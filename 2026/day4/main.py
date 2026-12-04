@@ -36,23 +36,17 @@ def get_instruction(barcode):
 
     uq_colors = set("".join(barcode)) - {"?"}
 
-    color_perms = [
-        list(product(uq_colors, repeat=k)) for k in range(barcode.count("?") + 1)
-    ]
-    # print(color_perms)
-
     if len(uq_colors) == 0:
         return ["r"]
 
-    candidate = barcode
     for r in range(1, len(barcode) + 1):
         for ps in permutations(barcode, r):
             p = "".join("".join(p) for p in ps)
-            if candidate and len(candidate) < len(p) or all(ch == "?" for ch in p):
+            if all(ch == "?" for ch in p):
                 # print("skipping")
                 continue
 
-            for colors in color_perms[p.count("?")]:
+            for colors in product(uq_colors, repeat=p.count("?")):
                 p_wild = p
                 for color in colors:
                     p_wild = p_wild.replace("?", color, 1)
@@ -63,15 +57,42 @@ def get_instruction(barcode):
 
                 is_valid = is_valid_instruction(barcode, p_wild)
                 if is_valid:
-                    candidate = p_wild
-                    break
+                    return p_wild
 
-    return candidate
+
+def get_instruction_pt2(barcode):
+
+    uq_colors = set("".join(barcode)) - {"?"}
+
+    if len(uq_colors) == 0:
+        return ["r"]
+
+    for instr_len in range(1, len(barcode) + 1):
+        # print(instr_len)
+
+        instr = ["?"] * instr_len
+        for idx, ch in enumerate(barcode):
+            if ch == "?":
+                continue
+
+            instr_idx = idx % instr_len
+
+            if instr[instr_idx] != ch and instr[instr_idx] != "?":
+                # invalid
+                break
+
+            instr[instr_idx] = ch
+
+            # print(instr)
+
+            if is_valid_instruction(barcode, "".join(instr)):
+                return instr
 
 
 def get_instruction_len(barcode):
     try:
-        return len(get_instruction(barcode))
+        # return len(get_instruction(barcode))
+        return len(get_instruction_pt2(barcode))
     except Exception as exc:
         exc.add_note(f"Failed barcode: {barcode!r}")
         raise
@@ -95,13 +116,19 @@ if __name__ == "__main__":
 
     for b, exp in tests:
         print(b)
-        instr = get_instruction(b)
-        print(instr)
-        print(len(b) == exp)
-        assert len(instr) == exp
+        il = get_instruction_len(b)
+        print(f"{il=} == {exp=}")
+        assert il == exp
         print("---")
 
-    # barcodes = "".join(content.splitlines())
+    # part 1
+    # barcodes = content.splitlines()
+    # print(barcodes)
+    # print(len(barcodes))
     # with Pool() as P:
     #     results = P.imap_unordered(get_instruction_len, barcodes)
     #     print(sum(tqdm(results, total=len(barcodes))))
+
+    # part 2
+    barcode = "".join(content.splitlines())
+    print(get_instruction_len(barcode))
