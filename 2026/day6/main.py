@@ -6,6 +6,12 @@ from pathlib import Path
 with Path("./input.txt").open("r") as f:
     content = f.read()
 
+CORDS = {
+    1: (47, 30),
+    2: (29, 59),
+    3: (56, 35),
+}
+
 
 def parse(input):
 
@@ -22,11 +28,20 @@ def parse(input):
 
 
 def print_grid(grid):
-    for r in grid:
-        for c in r:
-            print(f"{c}--", end="")
-        print()
-        print("|  " * len(grid))
+    if not grid:
+        return
+
+    width = max(len(str(cell)) for row in grid for cell in row)
+    h_link = "--"
+    v_link = "|".center(width)
+
+    for r_idx, row in enumerate(grid):
+        cells = [f"{str(cell):>{width}}" for cell in row]
+        print(h_link.join(cells))
+
+        if r_idx < len(grid) - 1:
+            sep = f"{' ' * len(h_link)}".join([v_link] * len(row))
+            print(sep)
 
 
 def is_border(conn, id_to_num_conns):
@@ -34,7 +49,6 @@ def is_border(conn, id_to_num_conns):
 
 
 def filL_border_elem(grid, connections, id_to_num_conns, placed, x, y, is_row=True):
-    # print_grid(grid)
     curr = grid[y][x]
 
     view = grid[y] if is_row else [row[y] for row in grid]
@@ -118,12 +132,9 @@ def build_grid(connections):
             len(grid) - 1,
         )
 
-    print_grid(grid)
-
     # fill inner
     for y in range(1, len(grid) - 1):
         for x in range(1, len(grid) - 1):
-            print_grid(grid)
             above, before = grid[y - 1][x], grid[y][x - 1]
             print(y, x)
             print(above, before)
@@ -136,15 +147,34 @@ def build_grid(connections):
             grid[y][x] = el
             placed.add(el)
 
-    print_grid(grid)
+    return grid
 
-    mid = len(grid) // 2
 
-    return grid[mid][mid]
+def find_cord(grid, id):
+    for y in range(len(grid) - 1):
+        for x in range(len(grid) - 1):
+            if grid[y][x] == str(id):
+                return x, y
 
 
 def run(input):
-    return build_grid(parse(input))
+    grid = build_grid(parse(input))
+    mid = len(grid) // 2
+
+    print_grid(grid)
+
+    for id, (x, y) in CORDS.items():
+        print(id)
+        print("  grid cords: ", find_cord(grid, id))
+        print("  target:     ", x, y)
+        print()
+
+    print("2026: ", find_cord(grid, "2026"))
+    # x+20, y+26
+    # 26+20, 11+26
+    # 46, 37
+
+    return grid[mid][mid]
 
 
 test = """\
@@ -158,3 +188,4 @@ test = """\
 
 print(run(test))
 print(run(content))
+assert run(content) == "1360"
